@@ -30,7 +30,15 @@ Later dates are from the course schedule as of October 1 and have not been reche
   - `save_state.py`: opens Kontakt's window to load and set up a patch by hand, then saves the state.
   - `render_midi.py`: renders MIDI files to WAV and logs checks to `render_log.csv`.
   - `make_test_midi.py`: test scales in separate, fingered or bowed mode at several CC1 levels.
-  - `states/stradivari.bin`: Stradivari, Sustain articulation, keyswitches C1 (fingered) and D1 (bowed).
+  - `patches.py`: per-patch MIDI settings (keyswitches, velocities, constant controllers).
+  - `calibrate.py` → `calibration.json`: loudness against CC1 per patch and mode.
+  - `phrases.py`: random phrases with dynamics curves; 5 levels per phrase.
+  - `render_set.py`: renders train/val/test phrase sets for one patch into `data/` (gitignored).
+  - `states/`: `stradivari.bin`, `guarneri.bin` (Sustain; keyswitches C1 fingered, D1 bowed), `spitfire_1st_desk.bin` (Long), `spitfire_1st_desk_legato.bin` (velocity picks the transition).
+- `model/`: PyTorch DDSP model (16 kHz, 100 frames/s).
+  - `features.py`: loudness, MFCC, CREPE pitch. `extract.py`: features for every render into `data/features/`.
+  - `ddsp.py`: the model. `train.py`: swapped-level training (`--edit-inputs` for edit-matched inputs); writes `runs/<name>/` (gitignored).
+  - `resynth.py`: resynthesize one phrase with an optional loudness shift. `evaluate.py`: edits between dynamic levels on test phrases, scored against the real renders, with gain and gain+EQ baselines. `tone_probe.py`: tone change per level in real renders, and which model input carries it.
 
 ## Course rules to remember
 
