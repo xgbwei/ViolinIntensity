@@ -26,6 +26,11 @@ Later dates are from the course schedule as of October 1 and have not been reche
   - [capstone-overview.md](requirements/capstone-overview.md): course project overview. Rechecked October 28: no content changes.
 - `proposal/`: submitted proposal PDF, slides PDF, proposal text, and the September 30 class feedback. Graded 10/10 with no written comments; assigned TA is Qingze (Guo).
 - `notes/design-decisions.md`: model, data, split, evaluation and rendering decisions and open questions.
+- `kontakt_render/`: renders MIDI through Kontakt with a saved patch state (Python + pedalboard). Setup: `python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
+  - `save_state.py`: opens Kontakt's window to load and set up a patch by hand, then saves the state.
+  - `render_midi.py`: renders MIDI files to WAV and logs checks to `render_log.csv`.
+  - `make_test_midi.py`: test scales in separate, fingered or bowed mode at several CC1 levels.
+  - `states/stradivari.bin`: Stradivari, Sustain articulation, keyswitches C1 (fingered) and D1 (bowed).
 
 ## Course rules to remember
 
