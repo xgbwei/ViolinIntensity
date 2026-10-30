@@ -7,7 +7,7 @@ const HERE = __dirname;
 const FIG = path.join(HERE, "..", "figures", "results.png");
 const OUT = path.join(HERE, "poster.pptx");
 
-const INK = "1F1F1F", MUTED = "55524E", WINE = "6D2E46", TINT = "F4F1F2", CARD = "FBF8F9", LINE = "D9D2D5";
+const INK = "1F1F1F", MUTED = "55524E", WINE = "6D2E46", TINT = "F4F1F2", LINE = "D9D2D5";
 const BLUE = "2A78D6", ORANGE = "EB6834";
 const HEAD = "Cambria", BODY = "Calibri";
 
@@ -37,8 +37,8 @@ text("Kevin Huang  ·  CS 4824 / ECE 4424 Machine Learning, Virginia Tech  ·  M
 s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.6, y: 1.9, w: 22.8, h: 1.2, fill: { color: TINT }, line: { color: TINT }, rectRadius: 0.12 });
 text([
   { text: "Strongest preliminary conclusion  ", options: { bold: true, color: WINE } },
-  { text: "The model changes loudness accurately and keeps pitch, but it does not make louder playing sound brighter, and plain gain + EQ stays closer to the real recordings. Its tone follows recording-specific details of the loudness input, not loudness itself." },
-], { x: 0.95, y: 1.97, w: 22.1, h: 1.05, fontSize: 25, valign: "middle" });
+  { text: "The model changes loudness accurately, but louder edits do not reliably get brighter, plain gain + EQ stays closer to the real recordings, and listening found wrong timbre and pitch-tracker errors in its output. Its tone follows recording-specific details of the loudness input, not loudness itself." },
+], { x: 0.95, y: 1.97, w: 22.1, h: 1.05, fontSize: 23, valign: "middle" });
 
 // Column geometry
 const top = 3.4;
@@ -76,21 +76,17 @@ steps.forEach(([n, head, body], i) => {
 header("Evidence (test melodies never used in training)", c2.x, top, c2.w);
 const figH = c2.w / 1.614;
 s.addImage({ path: FIG, x: c2.x, y: top + 0.6, w: c2.w, h: figH, altText: "Results: distance after edit, brightness change, and loudness and brightness sweeps for model B" });
-text("Model A: trained on Stradivari + Guarneri (Spitfire unseen). Model B: adds Spitfire. A2/B2: retrained with the edit's own inputs. (a) median and spread over phrases; (b) median and 90% interval; (c, d) model B shifting loudness by −9 to +9 dB.", {
+text("Model A: trained on Stradivari + Guarneri (Spitfire unseen). Model B: adds Spitfire. A2/B2: retrained with the edit's own inputs. (a) median and spread over phrases; (b) median and 90% interval; (c, d) model B shifting loudness by −9 to +9 dB. Loudness error after an edit: 0.5–1.0 dB.", {
   x: c2.x, y: top + 0.7 + figH, w: c2.w, h: 0.8, fontSize: 14, color: MUTED,
 });
-const stats = [
-  ["0.5–1.0 dB", "loudness error after an edit"],
-  ["5.0 vs 3.6", "dB from the real target: model vs gain"],
-  ["+0.23 dB", "real brightening per level (Strad./Guarneri); model ≈ 0"],
-];
-const sw = (c2.w - 0.6) / 3;
-stats.forEach(([big, small], i) => {
-  const x = c2.x + i * (sw + 0.3), y = top + 1.65 + figH;
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w: sw, h: 1.5, fill: { color: CARD }, line: { color: LINE, width: 1 }, rectRadius: 0.1 });
-  text(big, { x: x + 0.2, y: y + 0.15, w: sw - 0.4, h: 0.65, fontFace: HEAD, fontSize: 32, bold: true, color: WINE });
-  text(small, { x: x + 0.2, y: y + 0.82, w: sw - 0.4, h: 0.6, fontSize: 14, color: MUTED });
-});
+
+header("What listening found (author only)", c2.x, top + 1.5 + figH, c2.w);
+para([
+  { text: "Edits sound louder; any tone change is too subtle to separate from gain (not loudness-matched).", options: { bullet: true, breakLine: true } },
+  { text: "Timbre sounds wrong with no edit: 4.8–5.0 dB from the input with correct pitch (two takes: 1.1 dB).", options: { bullet: true, breakLine: true } },
+  { text: "Pitch is audibly wrong where the tracker fails, and the synthesizer plays its input exactly: 0.9–14% of loud frames are over a half step off.", options: { bullet: true, breakLine: true } },
+  { text: "The 9-cent pitch score missed this: it skips frames where the tracker is unsure.", options: { bullet: true } },
+], c2.x, top + 2.05 + figH, c2.w, 1.65, 15);
 
 // Column 3: why, limits, next, survey
 header("Why tone doesn't follow", c3.x, top, c3.w);
@@ -111,21 +107,21 @@ para("Each level uses different samples, so its loudness curve has its own detai
 
 header("Limitations", c3.x, top + 4.0, c3.w);
 para([
-  { text: "Sample-library renders only; no listening tests yet.", options: { bullet: true, breakLine: true } },
+  { text: "Sample-library renders only; informal listening only.", options: { bullet: true, breakLine: true } },
   { text: "Real tone change is small (0.8–1.9 dB softest to loudest), partly above 8 kHz, which the 16 kHz model drops.", options: { bullet: true, breakLine: true } },
   { text: "Model A fails on Spitfire (unseen maker).", options: { bullet: true } },
 ], c3.x, top + 4.55, c3.w, 1.5, 15);
 
 header("Next test", c3.x, top + 6.15, c3.w);
-para("A library neither model saw (VSL or Vir2): does training on two makers help? Then real recordings.",
-  c3.x, top + 6.7, c3.w, 0.6, 15);
+para("First fix the pitch input and retrain. Then a library neither model saw (VSL or Vir2): does training on two makers help? Then real recordings.",
+  c3.x, top + 6.7, c3.w, 0.75, 15);
 
 header("Class survey connection", c3.x, top + 7.45, c3.w);
 para("A good score on familiar recordings does not justify use on a new one. Without evidence that tone changes correctly, the musician should use gain/EQ and keep the original.",
   c3.x, top + 8.0, c3.w, 1.05, 15);
 
 // Footer: references and AI use
-text("References: Engel et al., DDSP, ICLR 2020 · Wu et al., MIDI-DDSP, ICLR 2022 · Kim et al., CREPE, ICASSP 2018 · Spotify pedalboard. AI assistance: Claude Code (Anthropic) wrote the code under my direction, ran the experiments and drafted this poster; I set the design, set up the libraries, checked renders by ear and reviewed the text.", {
+text("References: Engel et al., DDSP, ICLR 2020 · Wu et al., MIDI-DDSP, ICLR 2022 · Kim et al., CREPE, ICASSP 2018 · Spotify pedalboard. AI assistance: Claude Code (Anthropic) wrote the code under my direction, ran the experiments and drafted this poster; I set the design, set up the libraries, checked renders and model output by ear and reviewed the text.", {
   x: 0.6, y: 12.95, w: 22.8, h: 0.4, fontSize: 12, color: MUTED,
 });
 

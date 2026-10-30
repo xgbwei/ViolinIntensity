@@ -38,7 +38,7 @@ Later dates are from the course schedule as of October 1 and have not been reche
 - `model/`: PyTorch DDSP model (16 kHz, 100 frames/s).
   - `features.py`: loudness, MFCC, CREPE pitch. `extract.py`: features for every render into `data/features/`.
   - `ddsp.py`: the model. `train.py`: swapped-level training (`--edit-inputs` for edit-matched inputs); writes `runs/<name>/` (gitignored).
-  - `resynth.py`: resynthesize one phrase with an optional loudness shift. `evaluate.py`: edits between dynamic levels on test phrases, scored against the real renders, with gain and gain+EQ baselines. `tone_probe.py`: tone change per level in real renders, and which model input carries it.
+  - `resynth.py`: resynthesize one phrase with an optional loudness shift. `evaluate.py`: edits between dynamic levels on test phrases, scored against the real renders, with gain and gain+EQ baselines. `tone_probe.py`: tone change per level in real renders, and which model input carries it. `listening_set.py`: one test phrase per patch and mode as real renders, baselines and model edits, with a player page. `pitch_check.py`: the pitch fed to the model against the written notes, and what the evaluation skips.
 
 ## Course rules to remember
 

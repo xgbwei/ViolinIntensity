@@ -17,7 +17,7 @@
 \usepackage{enumitem}
 \setlist{nosep, leftmargin=*}
 
-\title{Editable Playing Intensity in Solo Violin Recordings: Milestone Report}
+\title{Editable Playing Intensity in Solo Violin Recordings}
 
 \author{Kevin Huang \\ Virginia Tech \\ Code: \url{https://github.com/xgbwei/ViolinIntensity} (private; access on request)}
 
@@ -27,33 +27,33 @@
 
 \section{Thesis and changes since the proposal}
 \vspace{-0.3em}
-\textbf{Current thesis.} For musicians editing recorded violin passages, a learned analysis-and-resynthesis model (DDSP) trained on paired sample-library renders changes loudness accurately while preserving pitch, but it does not yet reproduce the brighter tone of louder playing, is less faithful than gain or gain+EQ on every library tested, and fails on a library from an unseen maker; its tone follows recording-specific details of the input loudness curve rather than loudness itself.
+\textbf{Current thesis.} For musicians editing recorded violin passages, a learned analysis-and-resynthesis model (DDSP) trained on paired sample-library renders changes loudness accurately, but pitch-tracking errors reach its output, it does not yet reproduce the brighter tone of louder playing, it is less faithful than gain or gain+EQ on every library tested, and it fails on a library from an unseen maker; its tone follows recording-specific details of the input loudness curve rather than loudness itself.
 
 \textbf{Unchanged:} domain question, intended use, and evaluation idea. \textbf{Changed:}
-(1)~\emph{Own PyTorch DDSP}~\cite{engel2020ddsp} instead of adapting MIDI-DDSP~\cite{wu2022mididdsp}: continuous pitch and loudness curves handle legato without note segmentation, and MIDI-DDSP's multi-stage training does not fit the schedule.
+(1)~\emph{Own PyTorch DDSP}~\cite{engel2020ddsp} instead of adapting MIDI-DDSP~\cite{wu2022mididdsp}: continuous curves handle legato without note segmentation.
 (2)~\emph{Five dynamic levels per phrase} instead of soft/loud pairs.
-(3)~\emph{Two training sets} (A: one maker; B: two makers) to ask whether a second maker helps on an unseen library. For the milestone, model A on Spitfire is the unseen-library test; a library neither model saw (VSL or Vir2) follows for the final report.
+(3)~\emph{Two training sets} (A: one maker; B: two makers) to ask whether a second maker helps on an unseen library. For the milestone, model A on Spitfire is the unseen-library test; a library neither saw follows.
 (4)~Frame pitch error replaces onset error (undefined for fingered legato). (5)~Envelope shaping is not built yet.
 
 \vspace{-0.7em}
 \section{Data, model, and evaluation}
 \vspace{-0.3em}
-\textbf{Paired renders.} A Python tool hosts Kontakt~8 through \texttt{pedalboard}~\cite{pedalboard} and reloads the patch state before every render so renders repeat. Libraries: e-instruments Stradivari and Guarneri (same maker), Spitfire Solo Strings 1st Desk. Modes: separate notes, bowed legato, fingered legato. Phrases are random melodies (G3--E6, 10--18\,s) with a dynamics curve; each is rendered at 5 levels by shifting the curve to 15--85\% of the library's calibrated range (mod wheel mapped to A-weighted loudness per patch and mode; range = loudest level minus 18\,dB). Per patch and mode: 40 train, 4 validation, 6 test phrases (different melodies); 3,048 renders, all passing silence, clipping and dropped-note checks.
+\textbf{Paired renders.} A Python tool renders Kontakt~8 through \texttt{pedalboard}~\cite{pedalboard}, reloading the patch state each time. Libraries: e-instruments Stradivari and Guarneri (same maker), Spitfire Solo Strings 1st Desk. Modes: separate notes, bowed legato, fingered legato. Phrases are random melodies (G3--E6, 10--18\,s) with a dynamics curve; each is rendered at 5 levels by shifting the curve to 15--85\% of the range calibrated per patch and mode (loudest level minus 18\,dB). Per patch and mode: 40 train, 4 validation, 6 test phrases (different melodies); 3,048 renders.
 
-\textbf{Model.} A recurrent network maps frame pitch (CREPE~\cite{kim2018crepe}, small model), A-weighted loudness (100 frames/s, 16\,kHz audio) and a per-phrase tone vector (mean and spread of 30 MFCCs) to 40 harmonic amplitudes and 65 noise bands; a reverb is predicted from the tone vector (6.1\,M parameters, multi-resolution spectral loss). \emph{Swapped-level training}: the tone vector comes from level $i$ and pitch, loudness and target audio from level $j$ of the same phrase, so the tone vector cannot carry intensity. \emph{The edit} shifts the loudness curve by the requested change, keeping pitch and tone vector.
+\textbf{Model.} A recurrent network maps frame pitch (CREPE~\cite{kim2018crepe}, small model; low-confidence frames interpolated), A-weighted loudness (100 frames/s, 16\,kHz audio) and a per-phrase tone vector (mean and spread of 30 MFCCs) to 40 harmonic amplitudes and 65 noise bands; a reverb is predicted from the tone vector (6.1\,M parameters, multi-resolution spectral loss). \emph{Swapped-level training}: the tone vector comes from level $i$ and pitch, loudness and target audio from level $j$ of the same phrase, so the tone vector cannot carry intensity. \emph{The edit} shifts the loudness curve by the requested change, keeping pitch and tone vector.
 
 \textbf{Split and baselines.} Model A trains on Stradivari + Guarneri; B adds both Spitfire patches. All models are tested on held-out phrases from all three libraries; Spitfire is unseen for A. Baselines: \emph{gain}; \emph{gain+EQ} (the average log-mel change per level step in A's training renders as a fixed EQ, then gain to the requested loudness); \emph{doing nothing}.
 
-\textbf{Measures.} Each test phrase gets 8 edits between levels (0$\leftrightarrow$2, 2$\leftrightarrow$4, 0$\leftrightarrow$4, 1$\leftrightarrow$3), scored against the real render at the target level: mel distance (mean absolute log-mel difference, dB); loudness error; brightness change per level step (energy above 2\,kHz relative to 50\,Hz--2\,kHz, dB; for the model, against its own unedited output, isolating the edit); pitch error (cents). Values are averaged per phrase and reported as the median over phrases with the interquartile range (IQR) or a 90\% bootstrap interval. Floor: two takes of a legato phrase (e-instruments renders vary; Spitfire's are identical).
+\textbf{Measures.} Each test phrase gets 8 edits between levels (0$\leftrightarrow$2, 2$\leftrightarrow$4, 0$\leftrightarrow$4, 1$\leftrightarrow$3), scored against the real render at the target level: mel distance (mean absolute log-mel difference, dB); loudness error; brightness change per level step (energy above 2\,kHz relative to 50\,Hz--2\,kHz, dB; for the model, against its own unedited output, isolating the edit); pitch error (cents, output against the input as read by the same tracker). Scores use frames where the tracker is confident, which skips 3--24\% of loud frames. Values are averaged per phrase and reported as the median over phrases with the interquartile range (IQR) or a 90\% bootstrap interval. Floor: two takes of a legato phrase.
 
 \vspace{-0.7em}
 \section{Preliminary results}
 \vspace{-0.3em}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{figures/results.pdf}
+  \includegraphics[width=0.85\linewidth]{figures/results.pdf}
   \vspace{-1.6em}
-  \caption{Test phrases (36 Stradivari/Guarneri, 18 Spitfire). (a) Median and IQR over phrases. (b) Median and 90\% bootstrap interval; model values are the edit alone. (c, d) Model B shifting the middle level by $-9$ to $+9$\,dB, relative to its unshifted output; bands are IQR; dashed lines in (d) are the real recordings' brightness change per dB.}
+  \caption{Test phrases (36 Stradivari/Guarneri, 18 Spitfire). (a) Median and IQR. (b) Median and 90\% interval; model values are the edit alone. (c, d) Model B shifting the middle level by up to $\pm$9\,dB against its unshifted output; bands are IQR; dashed: real brightness change per dB.}
   \label{fig:results}
   \vspace{-1em}
 \end{figure}
@@ -78,32 +78,34 @@
   \vspace{-1.4em}
 \end{table}
 
-\textbf{Loudness control works and pitch is preserved.} Loudness follows the request across $\pm$9\,dB (Fig.~\ref{fig:results}c); loudness error 0.5--1.0\,dB; pitch error 8.4--8.9 cents (about the pitch tracker's own error).
+\textbf{Loudness control works; pitch is not reliably preserved.} Loudness follows the request across $\pm$9\,dB (Fig.~\ref{fig:results}c), with 0.5--1.0\,dB error. The pitch score (8.4--8.9 cents) only shows that output follows the tracked pitch; the synthesizer plays tracker errors exactly. Against the written notes (0.4\,s lag allowed), input pitch is over a half step off on 0.9--2.5\% of loud frames for Stradivari/Guarneri, 2.2--4.9\% for Spitfire separate and fingered, and 14.3\% for Spitfire bowed, where one phrase holds one wrong pitch for 9\,s yet scores 9 cents because those frames are skipped.
 
-\textbf{The model is less faithful than gain.} After an edit, models are 4.9--5.2\,dB from the real target, against 3.2--3.6 for gain and 2.9--3.6 for gain+EQ (Fig.~\ref{fig:results}a), in every playing mode (gain 2.8--4.4 vs model B 4.7--5.2\,dB per mode). Most of the model's error is reconstruction: unedited output is already 4.8--5.0\,dB from the input, while the edit alone (against the model's own unedited output for the target level) is 3.0--3.7\,dB. Two real takes differ by 1.1\,dB.
+\textbf{The model is less faithful than gain.} After an edit, models are 4.9--5.2\,dB from the real target, against 3.2--3.6 for gain and 2.9--3.6 for gain+EQ (Fig.~\ref{fig:results}a), in every playing mode. Most of the model's error is reconstruction: unedited output is already 4.8--5.0\,dB from the input, while the edit alone (against the model's own unedited output for the target level) is 3.0--3.7\,dB. Two real takes differ by 1.1\,dB.
 
 \textbf{Tone does not follow the edit.} Real recordings brighten by $+0.23$ (Strad./Guarneri) and $+0.44$\,dB (Spitfire) per level step. Models A and A2 do not brighten at all; B brightens only on Spitfire ($+0.38$, interval $+0.24$ to $+0.52$). A fixed EQ ($+0.21$) does better on Stradivari/Guarneri (Fig.~\ref{fig:results}b,d).
 
 \textbf{Unseen maker (model A on Spitfire).} Reconstruction fails (unedited 7.9\,dB from the input; edits 8.1\,dB from the target vs 3.2 for gain) and there is no brightening.
 
-\textbf{Diagnosis.} In Table~\ref{tab:probe}, the level-4 loudness curve alone, at the same overall level as the edit, produces most of the brightening that full level-4 inputs produce; the tone vector produces none. Each level uses different samples, so its loudness curve carries layer-specific detail (attacks, vibrato), and the model learned that detail instead of ``louder is brighter''. Within one render, louder moments are slightly \emph{darker} ($-0.13$ to $-0.40$\,dB per dB), which makes frame loudness a conflicting cue.
+\textbf{Diagnosis.} In Table~\ref{tab:probe}, the level-4 loudness curve alone, at the same overall level as the edit, produces most of the brightening that full level-4 inputs produce; the tone vector produces none. Each level uses different samples, so its loudness curve carries layer-specific detail (attacks, vibrato), and the model learned that detail instead of ``louder is brighter''.
 
-\textbf{Failed attempt.} Training with the edit's own inputs (pitch, loudness and tone vector from level $i$, loudness shifted to level $j$, target level $j$; models A2, B2) changed little (Fig.~\ref{fig:results}b).
+\textbf{Failed attempt.} Training with the edit's own inputs (models A2, B2) changed little (Fig.~\ref{fig:results}b).
 
 \textbf{Other observations.} Validation loss is lowest at 20k--37k steps, then rises (overfitting). The real tone change is small: from the softest to the loudest level (about 12\,dB) the upper band rises only 0.8--1.9\,dB, and for e-instruments much of it lies above 8\,kHz, which 16\,kHz audio discards.
+
+\textbf{Informal listening (author only; 9 test phrases, level 1 to 3; not loudness-matched).} Edits sound louder than unedited output; any tone change is too subtle to separate from gain. Pitch errors are audible. Timbre sounds wrong and unlike the input even with no edit, and is not only a pitch problem: unedited output on trained libraries is 4.8--5.0\,dB from the input on correct-pitch frames (about 9--11 on wrong-pitch frames). Counting skipped frames adds only 0.1--0.3\,dB.
 
 \vspace{-0.7em}
 \section{Interpretation, next test, and completion plan}
 \vspace{-0.3em}
-\textbf{Supported:} the loudness edit is controllable and preserves pitch. \textbf{Not supported:} that the model changes tone like real playing or beats gain/EQ; on an unseen maker it fails. \textbf{Unresolved:} whether better reconstruction and tone-aware training fix this; whether listeners hear an intensity difference (no listening tests yet); whether the libraries' small tone changes make the task too narrow. \textbf{Limits:} rendered libraries only; Spitfire Legato's two softest levels sit in a volume fade below its softest recorded layer; the right per-library gain is unknown for an unseen recording.
+\textbf{Supported:} the loudness edit is controllable. \textbf{Not supported:} that pitch is preserved, or that the model changes tone like real playing or beats gain/EQ; on an unseen maker it fails. \textbf{Unresolved:} what causes the wrong timbre, including whether bad pitch in the training data contributes; whether better reconstruction and tone-aware training fix this; whether listeners hear an intensity difference beyond gain (no formal listening test yet); whether the libraries' small tone changes make the task too narrow. \textbf{Limits:} rendered libraries only; Spitfire Legato's two softest levels are a volume fade; the right per-library gain is unknown for an unseen recording.
 \textbf{Next shift:} recording source. Test A against B on a library neither saw (VSL or Vir2): does training on two makers help? Then real recordings as an unpaired stress test.
-\textbf{Plan:} (1) reduce reconstruction error and overfitting (more phrases, smaller model); (2) choose checkpoints by a validation brightness measure, add an explicit phrase-level shift input, test 22--24\,kHz audio; (3) envelope-shaping baseline; (4) unseen library, loudness-matched listening examples, real recordings. \emph{Mitigation:} if tone still does not follow, the claim narrows to controllable loudness with preserved pitch, with gain+EQ as the practical option.
+\textbf{Plan:} (1) fix the pitch input (better tracker, no interpolation across notes), score pitch against written notes on all loud frames, retrain; (2) reduce reconstruction error and overfitting; (3) select checkpoints by validation brightness, add a phrase-level shift input, test 22--24\,kHz audio; (4) envelope-shaping baseline; (5) unseen library, loudness-matched listening, real recordings. \emph{Mitigation:} if tone still does not follow, the claim narrows to controllable loudness, with gain+EQ as the practical option.
 
 \vspace{-0.7em}
 \section{Class-survey case summary and matrix entry (draft)}
 \vspace{-0.3em}
 \small
-Musicians sometimes want a recorded violin passage to sound more gently or forcefully played without re-recording. Volume and EQ change loudness and tone balance, but real intensity also changes the instrument's tone. This project asks whether a learned resynthesis model can make that change while keeping pitch and timing, and whether it holds for a recording source it has not seen. Evidence comes from paired renders of the same melodies at five dynamic levels from commercial sample libraries, scored against the real render at the target level, with gain and gain+EQ as baselines and a library from an unseen maker as the shift. At the milestone, the model changes loudness accurately and preserves pitch, but it is less faithful than gain or gain+EQ, reproduces the brighter tone of louder playing only partly and only on a library it trained on, and fails on the unseen maker. A diagnosis showed that it learned recording-specific details of its loudness input rather than a general relation between loudness and tone, so good results on familiar libraries would not have justified use elsewhere. The case shows that in audio editing a good reconstruction score on familiar sources is weak evidence: the musician needs evidence that the specific change (here, tone) holds for their recording, and without it the right response is to use transparent tools (gain, EQ) and keep the original. The decision stays with the musician, who listens before accepting an edit; numerical similarity alone does not establish musical quality. Remaining tests: an independent library, listening checks, real recordings.
+Musicians sometimes want a recorded violin passage to sound more gently or forcefully played without re-recording. Volume and EQ change loudness and tone balance, but real intensity also changes the instrument's tone. This project asks whether a learned resynthesis model can make that change while keeping pitch and timing, and whether it holds for a recording source it has not seen. Evidence comes from paired sample-library renders of the same melodies at five dynamic levels, scored against the real target render, with gain and gain+EQ as baselines and a library from an unseen maker as the shift. At the milestone, the model changes loudness accurately, but pitch-tracking errors reach its output, it is less faithful than gain or gain+EQ and sounds wrong in timbre even without an edit, it reproduces the brighter tone of louder playing only partly and only on a library it trained on, and it fails on the unseen maker. A diagnosis showed that it learned recording-specific details of its loudness input, so good results on familiar libraries would not justify use elsewhere. The case shows that a good reconstruction score on familiar sources is weak evidence: the musician needs evidence that the specific change (here, tone) holds for their recording, and otherwise should use transparent tools (gain, EQ) and keep the original. The decision stays with the musician, who listens before accepting an edit; numbers alone do not establish quality: a 9-cent pitch score passed a phrase that listening showed held one wrong pitch for 9 seconds. Remaining tests: an independent library, formal listening checks, real recordings.
 
 \vspace{0.2em}
 \footnotesize
@@ -113,19 +115,19 @@ Domain and decision & Music production: whether to apply an intensity edit to a 
 AI role & Resynthesizes the passage with a changed loudness curve. \\
 Current process / baseline & Gain, EQ, envelope shaping; or re-recording. \\
 Requirement and source & Tone changes like real playing; pitch and timing kept (musician's judgment; Spitfire's dynamics vs.\ volume distinction~\cite{spitfire}). \\
-Evidence & Paired library renders at 5 levels; spectral, loudness, brightness, pitch measures; baselines. \\
+Evidence & Paired library renders at 5 levels; spectral, loudness, brightness, pitch measures; baselines; informal listening. \\
 Hard condition & Unseen recording source (library from another maker); real recordings. \\
-Strongest conclusion & Loudness edits are controllable with pitch preserved; tone change and transfer are not supported. \\
+Strongest conclusion & Loudness edits are controllable; pitch preservation, tone change and transfer are not supported. \\
 Response if unsupported & Use gain/EQ; keep the original for reversible comparison. \\
 Responsible role & The musician or engineer, who listens before accepting an edit. \\
 \bottomrule
 \end{tabular}
 \normalsize
 
-\vspace{-0.4em}
+\vspace{-0.9em}
 \section*{Contributions and AI use}
-\vspace{-0.4em}
-Solo project by Kevin Huang. \textbf{AI assistance:} Claude Code (Anthropic) wrote the code under my direction, ran the experiments, and drafted this report; I set the design and library patches, checked renders by ear, and reviewed the text.
+\vspace{-0.6em}
+Solo project by Kevin Huang. \textbf{AI assistance:} Claude Code (Anthropic) wrote the code under my direction, ran the experiments, and drafted this report; I set the design and library patches, checked renders and model output by ear (which found the pitch errors), and reviewed the text.
 
 \begin{thebibliography}{9}
 \small
