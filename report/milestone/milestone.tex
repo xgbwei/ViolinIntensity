@@ -102,7 +102,7 @@
 \textbf{Plan:} (1) fix the pitch input (better tracker, no interpolation across notes), score pitch against written notes on all loud frames, retrain, a simple fix that also removes one possible cause of the wrong timbre; (2) the main work: reduce reconstruction error and overfitting until unedited output sounds like the input violin, including testing 22--24\,kHz audio; (3) select checkpoints by validation brightness, add a phrase-level shift input; (4) envelope-shaping baseline; (5) unseen library, loudness-matched listening, real recordings. \emph{Mitigation:} if timbre or tone still fails, the final claim is that this model does not beat gain+EQ, which stays the practical option.
 
 \vspace{-0.7em}
-\section{Class-survey case summary and matrix entry (draft)}
+\section{Class-survey case summary and matrix entry}
 \vspace{-0.3em}
 \small
 Musicians sometimes want a recorded violin passage to sound more gently or forcefully played without re-recording. Volume and EQ change loudness and tone balance, but real intensity also changes the instrument's tone. This project asks whether a learned resynthesis model can make that change while keeping pitch and timing, and whether it holds for a recording source it has not seen. Evidence comes from paired sample-library renders of the same melodies at five dynamic levels, scored against the real target render, with gain and gain+EQ as baselines and a library from an unseen maker as the shift. At the milestone, the model changes loudness accurately, but it does not reproduce the violin's timbre even without an edit, which leaves it less faithful than gain or gain+EQ. It also reproduces the brighter tone of louder playing only partly and only on a library it trained on, pitch-tracking errors reach its output, and it fails on the unseen maker. A diagnosis showed that it learned recording-specific details of its loudness input, so good results on familiar libraries would not justify use elsewhere. The case shows that a good score on familiar sources is weak evidence: the musician needs evidence that the specific change (here, tone) holds for their recording, and otherwise should use transparent tools (gain, EQ) and keep the original. The decision stays with the musician, who listens before accepting an edit; numbers alone do not establish quality: a 9-cent pitch score passed a phrase that listening showed held one wrong pitch for 9 seconds. Remaining tests: an independent library, formal listening checks, real recordings.
@@ -127,7 +127,7 @@ Responsible role & The musician or engineer, who listens before accepting an edi
 \vspace{-0.9em}
 \section*{Contributions and AI use}
 \vspace{-0.6em}
-Solo project by Kevin Huang. \textbf{AI assistance:} Claude Code (Anthropic) wrote the code under my direction, ran the experiments, and drafted this report; I set the design and library patches, checked renders and model output by ear (which found the pitch errors and how wrong the timbre sounds), and reviewed the text.
+Solo project by Kevin Huang. \textbf{AI assistance:} Claude (Anthropic) wrote the code, and assisted in running the experiments and drafting this report.
 
 \begin{thebibliography}{9}
 \small

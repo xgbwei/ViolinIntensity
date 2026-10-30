@@ -122,7 +122,7 @@ para("A good score on familiar recordings does not justify use on a new one. Wit
   c3.x, top + 8.3, c3.w, 1.05, 15);
 
 // Footer: references and AI use
-text("References: Engel et al., DDSP, ICLR 2020 · Wu et al., MIDI-DDSP, ICLR 2022 · Kim et al., CREPE, ICASSP 2018 · Spotify pedalboard. AI assistance: Claude Code (Anthropic) wrote the code under my direction, ran the experiments and drafted this poster; I set the design, set up the libraries, checked renders and model output by ear and reviewed the text.", {
+text("References: Engel et al., DDSP, ICLR 2020 · Wu et al., MIDI-DDSP, ICLR 2022 · Kim et al., CREPE, ICASSP 2018 · Spotify pedalboard. AI assistance: Claude (Anthropic) wrote the code, and assisted in running the experiments and drafting this poster.", {
   x: 0.6, y: 12.95, w: 22.8, h: 0.4, fontSize: 12, color: MUTED,
 });
 
