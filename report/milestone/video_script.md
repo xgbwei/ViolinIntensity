@@ -1,26 +1,41 @@
 # Poster video script (about 2 minutes)
 
-Read with the poster on screen. About 340 words, which runs slightly over 2 minutes at 150 words per minute; the "Why tone doesn't follow" paragraph is the easiest to shorten. Brackets say what to point at.
+Record with the poster on screen and zoom to each section named in brackets. Play the clip out loud during the take, or add it when editing. If it runs long, cut "and my score skips most of them" first.
+
+- **Clip 1:** `renders/video_clips/clip1_tone_stradivari.wav` (input, then model B with no edit)
 
 ---
 
-**[Title and problem, left column]**
-Sometimes you want a recorded violin passage to sound more gently or forcefully played. Turning it up or adding EQ changes the volume and tone balance, but real playing intensity also changes the tone: louder playing is brighter. My question is whether a learned model can make that change while keeping pitch and timing, do it better than gain and EQ, and still work on a sample library it never saw.
+**[Title, then Problem]**
+Say a violin passage should have been played more gently or forcefully. Gain changes volume and EQ changes tone balance, but real intensity also changes timbre and how notes start and fade.
+
+**[Question]**
+Can a machine learning model make that change, keep pitch and timing, beat gain and EQ, and work on a violin it never trained on?
 
 **[Approach]**
-I rendered the same random melodies at five dynamic levels from commercial sample libraries: two violins from one maker, and a Spitfire violin. That gives pairs where only the playing intensity differs. I trained a DDSP model, a neural network that drives a harmonic synthesizer from pitch and loudness. The edit shifts the loudness curve, and I compare the result with the real render at the target level.
+I rendered melodies at five dynamic levels, using two solo violin libraries by Native Instruments and one by Spitfire. The model, DDSP, is a neural network that controls a synthesizer from pitch, loudness and a tone summary. An edit shifts the loudness, and I compare the result with the real render at that level.
 
-**[Conclusion box, then Evidence figure]**
-The strongest result so far: the model changes loudness accurately, within about a decibel. But it is further from the real recordings than plain gain or gain plus EQ, panel a. And in panel b, real recordings get brighter as they get louder, while the model's edits barely change the tone, except for model B on Spitfire, a library it trained on. Model A, which never saw Spitfire, fails there.
+**[Conclusion box]**
+The strongest result so far is that the model changes loudness accurately, within about a decibel, but doesn't sound like the violin it's given.
 
-**[What listening found, below the figure]**
-Listening showed what the scores missed: timbre sounds wrong even with no edit, and pitch is audibly off in places. The pitch errors come from the pitch tracker, and my pitch score skips the frames where the tracker is unsure.
+**[Main failure: timbre, first bullet]**
+Here's an input, then the model rebuilding it with no edit.
 
-**[Why tone doesn't follow]**
-Swapping the model's inputs one at a time showed that tone comes from small details in the loudness curve, not from how loud the input is.
+**[Play clip 1]**
 
-**[Limitations and next test]**
-These are sample-library renders only, and the real tone change is small. Next: fix the pitch input and retrain, then test on a library neither model has seen, then on real recordings.
+Right notes, but to my ear not a convincing violin. It's about 5 decibels from the input, and two real takes differ by about 1.
+
+**[Evidence figure, panel a]**
+Nearly all of the model's error in panel a is there before any edit. Gain and EQ start from the real audio, so they stay closer. Model A, which never saw Spitfire, does worse there than doing nothing.
+
+**[Panel b]**
+Real recordings also get brighter when louder, panel b, but the model's edits barely do, except model B on Spitfire, which it trained on.
+
+**[Main failure: timbre, pitch bullet]**
+Pitch also goes wrong where my tracker fails, on 1 to 14 percent of loud moments, and my score skips most of them.
+
+**[Limitations, then Next test]**
+These are sample libraries, not real players, and the listening is only mine. Next: fix pitch, which is simple, then the hard part: getting the timbre right. Then test an unseen library and real recordings.
 
 **[Class survey connection]**
-For the class survey: a good score on familiar recordings doesn't justify using the edit on a new one. Without evidence that the tone changes correctly, the musician should stick with gain and EQ and keep the original.
+For the class survey: a good score on familiar recordings doesn't justify using this on a new one. For now, musicians should use gain and EQ.

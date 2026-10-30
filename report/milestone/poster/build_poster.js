@@ -37,7 +37,7 @@ text("Kevin Huang  ·  CS 4824 / ECE 4424 Machine Learning, Virginia Tech  ·  M
 s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: 0.6, y: 1.9, w: 22.8, h: 1.2, fill: { color: TINT }, line: { color: TINT }, rectRadius: 0.12 });
 text([
   { text: "Strongest preliminary conclusion  ", options: { bold: true, color: WINE } },
-  { text: "The model changes loudness accurately, but louder edits do not reliably get brighter, plain gain + EQ stays closer to the real recordings, and listening found wrong timbre and pitch-tracker errors in its output. Its tone follows recording-specific details of the loudness input, not loudness itself." },
+  { text: "The model changes loudness accurately but does not reproduce the violin's timbre, even with no edit. That is most of why plain gain + EQ stays closer to the real recordings. Louder edits also do not reliably get brighter, and pitch-tracker errors reach the output." },
 ], { x: 0.95, y: 1.97, w: 22.1, h: 1.05, fontSize: 23, valign: "middle" });
 
 // Column geometry
@@ -80,12 +80,12 @@ text("Model A: trained on Stradivari + Guarneri (Spitfire unseen). Model B: adds
   x: c2.x, y: top + 0.7 + figH, w: c2.w, h: 0.8, fontSize: 14, color: MUTED,
 });
 
-header("What listening found (author only)", c2.x, top + 1.5 + figH, c2.w);
+header("Main failure: timbre (listening by author only)", c2.x, top + 1.5 + figH, c2.w);
 para([
+  { text: "With no edit, output does not sound like the input or a convincing violin: 4.8–5.0 dB from the input where pitch is right (two real takes: 1.1 dB).", options: { bullet: true, breakLine: true } },
+  { text: "Nearly all of the model's error in (a) is there before any edit; gain and EQ start from the real audio.", options: { bullet: true, breakLine: true } },
   { text: "Edits sound louder; any tone change is too subtle to separate from gain (not loudness-matched).", options: { bullet: true, breakLine: true } },
-  { text: "Timbre sounds wrong with no edit: 4.8–5.0 dB from the input with correct pitch (two takes: 1.1 dB).", options: { bullet: true, breakLine: true } },
-  { text: "Pitch is audibly wrong where the tracker fails, and the synthesizer plays its input exactly: 0.9–14% of loud frames are over a half step off.", options: { bullet: true, breakLine: true } },
-  { text: "The 9-cent pitch score missed this: it skips frames where the tracker is unsure.", options: { bullet: true } },
+  { text: "Pitch is wrong where the tracker fails (0.9–14% of loud frames); the pitch score skips most of these.", options: { bullet: true } },
 ], c2.x, top + 2.05 + figH, c2.w, 1.65, 15);
 
 // Column 3: why, limits, next, survey
@@ -107,18 +107,19 @@ para("Each level uses different samples, so its loudness curve has its own detai
 
 header("Limitations", c3.x, top + 4.0, c3.w);
 para([
+  { text: "Cause of the wrong timbre is not yet known.", options: { bullet: true, breakLine: true } },
   { text: "Sample-library renders only; informal listening only.", options: { bullet: true, breakLine: true } },
   { text: "Real tone change is small (0.8–1.9 dB softest to loudest), partly above 8 kHz, which the 16 kHz model drops.", options: { bullet: true, breakLine: true } },
   { text: "Model A fails on Spitfire (unseen maker).", options: { bullet: true } },
 ], c3.x, top + 4.55, c3.w, 1.5, 15);
 
-header("Next test", c3.x, top + 6.15, c3.w);
-para("First fix the pitch input and retrain. Then a library neither model saw (VSL or Vir2): does training on two makers help? Then real recordings.",
-  c3.x, top + 6.7, c3.w, 0.75, 15);
+header("Next test", c3.x, top + 6.3, c3.w);
+para("Fix the pitch input (simple), then the main work: getting the timbre right. Then a library neither model saw (VSL or Vir2): does training on two makers help? Then real recordings.",
+  c3.x, top + 6.85, c3.w, 0.8, 15);
 
-header("Class survey connection", c3.x, top + 7.45, c3.w);
+header("Class survey connection", c3.x, top + 7.75, c3.w);
 para("A good score on familiar recordings does not justify use on a new one. Without evidence that tone changes correctly, the musician should use gain/EQ and keep the original.",
-  c3.x, top + 8.0, c3.w, 1.05, 15);
+  c3.x, top + 8.3, c3.w, 1.05, 15);
 
 // Footer: references and AI use
 text("References: Engel et al., DDSP, ICLR 2020 · Wu et al., MIDI-DDSP, ICLR 2022 · Kim et al., CREPE, ICASSP 2018 · Spotify pedalboard. AI assistance: Claude Code (Anthropic) wrote the code under my direction, ran the experiments and drafted this poster; I set the design, set up the libraries, checked renders and model output by ear and reviewed the text.", {
