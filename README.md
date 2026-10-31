@@ -34,7 +34,7 @@ Later dates are from the course schedule as of October 1 and have not been reche
   - `calibrate.py` → `calibration.json`: loudness against CC1 per patch and mode.
   - `phrases.py`: random phrases with dynamics curves; 5 levels per phrase.
   - `render_set.py`: renders train/val/test phrase sets for one patch into `data/` (gitignored).
-  - `states/`: `stradivari.bin`, `guarneri.bin` (Sustain; keyswitches C1 fingered, D1 bowed), `spitfire_1st_desk.bin` (Long), `spitfire_1st_desk_legato.bin` (velocity picks the transition).
+  - `states/` (gitignored because the files embed data from the paid libraries; create them with `save_state.py`): `stradivari.bin`, `guarneri.bin` (Sustain; keyswitches C1 fingered, D1 bowed), `spitfire_1st_desk.bin` (Long), `spitfire_1st_desk_legato.bin` (velocity picks the transition).
 - `model/`: PyTorch DDSP model (16 kHz, 100 frames/s).
   - `features.py`: loudness, MFCC, CREPE pitch. `extract.py`: features for every render into `data/features/`.
   - `ddsp.py`: the model. `train.py`: swapped-level training (`--edit-inputs` for edit-matched inputs); writes `runs/<name>/` (gitignored).

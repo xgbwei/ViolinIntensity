@@ -17,3 +17,6 @@ checkpoints/
 *.mp3
 *.mov
 *.mp4
+
+# Kontakt patch states embed data from the paid sample libraries
+kontakt_render/states/
