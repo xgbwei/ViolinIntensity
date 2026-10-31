@@ -58,7 +58,7 @@ para("Can a learned analysis-and-resynthesis model change playing intensity, ton
 
 header("Approach", c1.x, top + 5.05, c1.w);
 const steps = [
-  ["1", "Render the same melody at 5 dynamic levels", "Kontakt sample libraries: Stradivari, Guarneri (one maker), Spitfire; separate, bowed and fingered notes. 3,048 renders."],
+  ["1", "Render the same melody at 5 dynamic levels", "Kontakt sample libraries: Stradivari, Guarneri (one maker), Spitfire; separate, bowed and fingered notes. 2,286 renders."],
   ["2", "Train a DDSP synthesizer", "Neural net turns pitch, loudness and a tone summary into harmonics + noise."],
   ["3", "Edit = shift the loudness curve", "Score against the real render at the target level."],
 ];

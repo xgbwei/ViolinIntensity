@@ -184,8 +184,8 @@ On test phrases, start from level-2 inputs and swap in one level-4 part at a tim
 
 ### Pitch-tracking failures
 
-- In 5 of 2,400 training renders the small CREPE model found no clearly pitched frames and reported about 2,000 Hz throughout: Spitfire Legato fingered seeds 110009 (levels 0–3) and 110015 (level 2), two phrases sitting around G3–A♯3. The renders themselves are fine.
-- The model trained on these with wrong pitch (0.2% of training renders). No validation or test renders are affected.
+- In 5 of 1,800 training renders the small CREPE model found no clearly pitched frames and reported about 2,000 Hz throughout: Spitfire Legato fingered seeds 110009 (levels 0–3) and 110015 (level 2), two phrases sitting around G3–A♯3. The renders themselves are fine.
+- The model trained on these with wrong pitch (0.3% of training renders). No validation or test renders are affected.
 
 ### Takeaways for the milestone
 
