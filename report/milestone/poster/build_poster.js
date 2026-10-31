@@ -29,7 +29,7 @@ const para = (runs, x, y, w, h, size = 18) => text(runs, { x, y, w, h, fontSize:
 text("Editable Playing Intensity in Solo Violin Recordings", {
   x: 0.6, y: 0.4, w: 22.8, h: 0.9, fontFace: HEAD, fontSize: 52, bold: true,
 });
-text("Kevin Huang  ·  CS 4824 / ECE 4424 Machine Learning, Virginia Tech  ·  Milestone, October 2026  ·  Code: github.com/xgbwei/ViolinIntensity (private, access on request)", {
+text("Kevin Huang  ·  CS 4824 / ECE 4424 Machine Learning, Virginia Tech  ·  Milestone, October 2026  ·  Code: github.com/xgbwei/ViolinIntensity", {
   x: 0.6, y: 1.33, w: 22.8, h: 0.4, fontSize: 18, color: MUTED,
 });
 
