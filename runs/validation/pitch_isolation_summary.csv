@@ -1,0 +1,13 @@
+model,group,pitch_source,n_phrases,no_edit_all_loud_p50,no_edit_all_loud_p90,no_edit_tiny_right_p50,no_edit_tiny_wrong_p50,n_with_wrong_stretch,edit_all_loud_p50,edit_bright_p50
+A,Spitfire,crepe_full,18,8.03,9.07,7.84,8.75,11,8.05,-0.08
+A,Spitfire,crepe_tiny,18,8.22,10.17,7.96,11.18,11,8.45,-0.07
+A,Spitfire,midi_oracle,18,8.7,9.86,8.69,8.67,11,9.02,-0.11
+A,Stradivari/Guarneri,crepe_full,36,4.97,5.8,4.93,7.62,16,5.22,-0.09
+A,Stradivari/Guarneri,crepe_tiny,36,5.09,5.92,4.98,10.85,16,5.33,-0.17
+A,Stradivari/Guarneri,midi_oracle,36,5.5,6.08,5.49,5.99,16,5.67,-0.17
+B,Spitfire,crepe_full,18,4.72,5.15,4.67,5.85,11,4.98,0.95
+B,Spitfire,crepe_tiny,18,4.87,6.61,4.81,8.56,11,5.18,0.96
+B,Spitfire,midi_oracle,18,5.34,5.75,5.39,5.14,11,5.42,0.95
+B,Stradivari/Guarneri,crepe_full,36,4.81,5.6,4.8,7.57,16,5.14,-0.03
+B,Stradivari/Guarneri,crepe_tiny,36,4.86,5.76,4.79,10.34,16,5.2,-0.2
+B,Stradivari/Guarneri,midi_oracle,36,5.41,6.1,5.38,6.32,16,5.63,-0.03

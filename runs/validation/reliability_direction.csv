@@ -1,0 +1,13 @@
+model,group,direction,n_edits,mel_p50,mel_p90,loud_err_p50,bright_step_p50
+A,Stradivari/Guarneri,up,144,5.19,5.69,0.57,-0.022
+A,Stradivari/Guarneri,down,144,5.08,5.99,0.73,-0.014
+A,Spitfire,up,72,8.16,9.52,0.39,-0.021
+A,Spitfire,down,72,7.87,9.3,0.61,0.039
+B,Stradivari/Guarneri,up,144,5.12,5.66,0.43,-0.085
+B,Stradivari/Guarneri,down,144,4.92,5.76,1.07,-0.019
+B,Spitfire,up,72,5.01,5.44,0.92,0.335
+B,Spitfire,down,72,4.84,5.44,1.15,0.409
+B2,Stradivari/Guarneri,up,144,5.06,5.57,0.6,0.085
+B2,Stradivari/Guarneri,down,144,4.91,5.79,0.31,0.045
+B2,Spitfire,up,72,4.88,5.41,0.92,0.273
+B2,Spitfire,down,72,4.75,5.38,0.45,0.282

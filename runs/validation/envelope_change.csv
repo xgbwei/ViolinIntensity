@@ -1,0 +1,10 @@
+patch,group,mode,n_phrases,delta_ld_spread_p90_p10_db,delta_attack_slope_p90_db_per_10ms
+stradivari,Stradivari/Guarneri,bowed,6,-1.13,-0.042
+stradivari,Stradivari/Guarneri,fingered,6,-2.25,-0.074
+stradivari,Stradivari/Guarneri,separate,6,-1.76,-0.047
+guarneri,Stradivari/Guarneri,bowed,6,-1.07,-0.017
+guarneri,Stradivari/Guarneri,fingered,6,-0.29,-0.013
+guarneri,Stradivari/Guarneri,separate,6,-0.18,-0.029
+spitfire_1st_desk,Spitfire,separate,6,-8.33,-0.1
+spitfire_1st_desk_legato,Spitfire,bowed,6,-1.38,-0.036
+spitfire_1st_desk_legato,Spitfire,fingered,6,-1.83,0.006

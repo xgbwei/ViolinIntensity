@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground); font-size: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius, 8px);
+    padding: 14px 16px;
+  }
+  .title { font-weight: 600; font-size: 13px; margin: 0 0 2px; color: var(--foreground); }
+  .sub { font-size: 11px; color: var(--muted-foreground); margin: 0 0 10px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--muted-foreground); margin-bottom: 6px; }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  svg { width: 100%; display: block; overflow: visible; }
+  .axis { stroke: var(--border); stroke-width: 1; }
+  .gridline { stroke: var(--border); stroke-width: 0.7; stroke-dasharray: 2 2; opacity: 0.65; }
+  .tick { fill: var(--muted-foreground); font-size: 10px; font-family: var(--font-mono, monospace); }
+  .lbl { fill: var(--foreground); font-size: 10px; }
+  .val { fill: var(--foreground); font-size: 9.5px; font-family: var(--font-mono, monospace); }
+</style>
+</head>
+<body>
+<div class="grid">
+  <!-- Panel 1: Input-gain calibration sensitivity -->
+  <div class="card">
+    <div class="title">1. Calibration sensitivity (L1 → L3 edit)</div>
+    <div class="sub">Edit brightness change vs. unknown recording gain offset (dB)</div>
+    <div class="legend">
+      <span class="leg-item"><span class="dot" style="background:var(--chart-1)"></span>Model B · Spitfire</span>
+      <span class="leg-item"><span class="dot" style="background:var(--chart-2)"></span>Model B · Strad/Guarneri</span>
+      <span class="leg-item"><span class="dot" style="background:var(--chart-3)"></span>Gain+EQ (invariant)</span>
+    </div>
+    <svg viewBox="0 0 320 175" height="175" id="svg-gain"></svg>
+  </div>
+
+  <!-- Panel 2: Bandwidth ceiling 48k vs 16k -->
+  <div class="card">
+    <div class="title">2. 16 kHz bandwidth ceiling (real L0 → L4)</div>
+    <div class="sub">Real relative energy gain by frequency band (dB)</div>
+    <div class="legend">
+      <span class="leg-item"><span class="dot" style="background:var(--chart-1)"></span>2–8 kHz (kept by 16 kHz)</span>
+      <span class="leg-item"><span class="dot" style="background:var(--chart-4)"></span>8–20 kHz (dropped by 16 kHz)</span>
+    </div>
+    <svg viewBox="0 0 320 175" height="175" id="svg-bw"></svg>
+  </div>
+
+  <!-- Panel 3: Pitch tracker vs synthesizer isolation -->
+  <div class="card">
+    <div class="title">3. Pitch tracker vs. synthesizer (Model B)</div>
+    <div class="sub">No-edit mel distance on test L1 (all loud frames, dB; lower = better)</div>
+    <div class="legend">
+      <span class="leg-item"><span class="dot" style="background:var(--chart-2)"></span>CREPE tiny</span>
+      <span class="leg-item"><span class="dot" style="background:var(--chart-1)"></span>CREPE full</span>
+      <span class="leg-item"><span class="dot" style="background:var(--chart-5)"></span>MIDI oracle</span>
+      <span class="leg-item"><span class="dot" style="background:var(--chart-3)"></span>Gain+EQ edit</span>
+    </div>
+    <svg viewBox="0 0 320 175" height="175" id="svg-pitch"></svg>
+  </div>
+
+  <!-- Panel 4: Mode reliability (Model B win rate vs Gain) -->
+  <div class="card">
+    <div class="title">4. Reliability by playing mode (Model B)</div>
+    <div class="sub">% of test edits beating Gain (mel) vs. % brightening on upward edits</div>
+    <div class="legend">
+      <span class="leg-item"><span class="dot" style="background:var(--chart-4)"></span>Beats Gain (%)</span>
+      <span class="leg-item"><span class="dot" style="background:var(--chart-1)"></span>Brightens on up-edit (%)</span>
+    </div>
+    <svg viewBox="0 0 320 175" height="175" id="svg-mode"></svg>
+  </div>
+</div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, text) {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, String(v));
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+// --- Chart 1: Gain sensitivity (Model B edit brightness change) ---
+(function() {
+  const svg = document.getElementById("svg-gain");
+  const offs = [-9, -6, -3, 0, 3, 6, 9];
+  const spit = [0.11, 0.33, 0.48, 0.99, 0.53, 0.29, -0.09];
+  const strad = [-0.18, -0.29, -0.26, -0.05, -0.03, -0.82, -2.87];
+  const eqVal = 0.54; // ~0.27/step * 2 steps, scale invariant
+
+  const L = 34, R = 308, T = 10, B = 148;
+  const x = (v) => L + ((v + 9) / 18) * (R - L);
+  const y = (v) => T + ((1.5 - v) / 4.8) * (B - T); // range -3.3 to 1.5
+
+  [-3, -2, -1, 0, 1].forEach((yv) => {
+    svg.appendChild(el("line", { x1: L, x2: R, y1: y(yv), y2: y(yv), class: yv === 0 ? "axis" : "gridline" }));
+    svg.appendChild(el("text", { x: L - 5, y: y(yv) + 3, "text-anchor": "end", class: "tick" }, (yv > 0 ? "+" : "") + yv));
+  });
+  offs.forEach((ov) => {
+    svg.appendChild(el("text", { x: x(ov), y: B + 14, "text-anchor": "middle", class: "tick" }, (ov > 0 ? "+" : "") + ov));
+  });
+  svg.appendChild(el("line", { x1: x(0), x2: x(0), y1: T, y2: B, class: "gridline" }));
+  svg.appendChild(el("text", { x: (L + R) / 2, y: 173, "text-anchor": "middle", class: "tick" }, "Input gain offset (dB)"));
+
+  // Gain+EQ invariant line
+  svg.appendChild(el("line", { x1: L, x2: R, y1: y(eqVal), y2: y(eqVal), stroke: "var(--chart-3)", "stroke-width": 1.6, "stroke-dasharray": "4 3" }));
+
+  function plot(vals, color) {
+    const pts = offs.map((ov, i) => `${x(ov).toFixed(1)},${y(vals[i]).toFixed(1)}`).join(" ");
+    svg.appendChild(el("polyline", { points: pts, fill: "none", stroke: color, "stroke-width": 2 }));
+    offs.forEach((ov, i) => {
+      svg.appendChild(el("circle", { cx: x(ov), cy: y(vals[i]), r: 3, fill: color }));
+    });
+  }
+  plot(spit, "var(--chart-1)");
+  plot(strad, "var(--chart-2)");
+  svg.appendChild(el("text", { x: x(0) + 5, y: y(0.99) - 4, class: "val" }, "+0.99"));
+  svg.appendChild(el("text", { x: x(9) - 10, y: y(-2.87) + 4, "text-anchor": "end", class: "val" }, "-2.87"));
+})();
+
+// --- Chart 2: Bandwidth 2-8 kHz vs 8-20 kHz ---
+(function() {
+  const svg = document.getElementById("svg-bw");
+  const items = [
+    ["Strad sep", 1.77, 4.17],
+    ["Strad fing", 1.31, 4.45],
+    ["Strad bow", 0.82, 2.44],
+    ["Guar sep", 0.51, 4.86],
+    ["Guar leg", 0.70, 2.09],
+    ["Spit sep", -0.21, 0.58],
+    ["Spit bow", 1.46, 4.22],
+    ["Spit fing", 2.30, 4.42],
+  ];
+  const L = 62, R = 302, T = 6, B = 156;
+  const minV = -0.5, maxV = 5.3;
+  const x = (v) => L + ((v - minV) / (maxV - minV)) * (R - L);
+  const rowH = (B - T) / items.length;
+
+  [0, 1, 2, 3, 4, 5].forEach((xv) => {
+    svg.appendChild(el("line", { x1: x(xv), x2: x(xv), y1: T, y2: B, class: xv === 0 ? "axis" : "gridline" }));
+    svg.appendChild(el("text", { x: x(xv), y: B + 12, "text-anchor": "middle", class: "tick" }, xv === 0 ? "0" : "+" + xv));
+  });
+  items.forEach(([label, v1, v2], i) => {
+    const yc = T + i * rowH;
+    svg.appendChild(el("text", { x: L - 5, y: yc + rowH * 0.62, "text-anchor": "end", class: "lbl" }, label));
+    // 2-8 kHz bar
+    const x0 = x(0), x1 = x(v1);
+    svg.appendChild(el("rect", {
+      x: Math.min(x0, x1), y: yc + 2, width: Math.max(1, Math.abs(x1 - x0)), height: rowH * 0.36,
+      rx: 1.5, fill: "var(--chart-1)"
+    }));
+    // 8-20 kHz bar
+    const x2 = x(v2);
+    svg.appendChild(el("rect", {
+      x: Math.min(x0, x2), y: yc + rowH * 0.44, width: Math.max(1, Math.abs(x2 - x0)), height: rowH * 0.36,
+      rx: 1.5, fill: "var(--chart-4)"
+    }));
+  });
+})();
+
+// --- Chart 3: Pitch isolation (Model B mel distance) ---
+(function() {
+  const svg = document.getElementById("svg-pitch");
+  const groups = [
+    { name: "Strad/Guarneri", vals: [4.86, 4.81, 5.41, 3.57] },
+    { name: "Spitfire (all)", vals: [4.87, 4.72, 5.34, 3.70] },
+    { name: "Spitfire (p90 tail)", vals: [6.61, 5.15, 5.75, 4.80] },
+  ];
+  const colors = ["var(--chart-2)", "var(--chart-1)", "var(--chart-5)", "var(--chart-3)"];
+  const L = 30, R = 310, T = 10, B = 148;
+  const maxV = 7.5;
+  const y = (v) => B - (v / maxV) * (B - T);
+
+  [0, 2, 4, 6].forEach((yv) => {
+    svg.appendChild(el("line", { x1: L, x2: R, y1: y(yv), y2: y(yv), class: yv === 0 ? "axis" : "gridline" }));
+    svg.appendChild(el("text", { x: L - 5, y: y(yv) + 3, "text-anchor": "end", class: "tick" }, yv));
+  });
+
+  const gw = (R - L) / groups.length;
+  const bw = 15, gap = 3;
+  groups.forEach((g, gi) => {
+    const cx = L + gi * gw + gw / 2;
+    const totalW = g.vals.length * bw + (g.vals.length - 1) * gap;
+    const xStart = cx - totalW / 2;
+    g.vals.forEach((v, bi) => {
+      const bx = xStart + bi * (bw + gap);
+      const by = y(v);
+      svg.appendChild(el("rect", { x: bx, y: by, width: bw, height: B - by, rx: 2, fill: colors[bi] }));
+      svg.appendChild(el("text", { x: bx + bw / 2, y: by - 3, "text-anchor": "middle", class: "val" }, v.toFixed(1)));
+    });
+    svg.appendChild(el("text", { x: cx, y: B + 14, "text-anchor": "middle", class: "lbl" }, g.name));
+  });
+})();
+
+// --- Chart 4: Mode reliability (Model B) ---
+(function() {
+  const svg = document.getElementById("svg-mode");
+  const rows = [
+    ["SG separate", 28.1, 47.9],
+    ["SG bowed", 0.0, 43.8],
+    ["SG fingered", 0.0, 31.2],
+    ["Spit separate", 29.2, 45.8],
+    ["Spit bowed", 0.0, 91.7],
+    ["Spit fingered", 12.5, 95.8],
+  ];
+  const L = 74, R = 300, T = 8, B = 154;
+  const x = (v) => L + (v / 100) * (R - L);
+  const rowH = (B - T) / rows.length;
+
+  [0, 25, 50, 75, 100].forEach((xv) => {
+    svg.appendChild(el("line", { x1: x(xv), x2: x(xv), y1: T, y2: B, class: xv === 0 ? "axis" : "gridline" }));
+    svg.appendChild(el("text", { x: x(xv), y: B + 13, "text-anchor": "middle", class: "tick" }, xv + "%"));
+  });
+
+  rows.forEach(([label, win, br], i) => {
+    const yc = T + i * rowH;
+    svg.appendChild(el("text", { x: L - 5, y: yc + rowH * 0.62, "text-anchor": "end", class: "lbl" }, label));
+    svg.appendChild(el("rect", { x: L, y: yc + 2, width: Math.max(1.5, x(win) - L), height: rowH * 0.36, rx: 1.5, fill: "var(--chart-4)" }));
+    svg.appendChild(el("text", { x: x(win) + 4, y: yc + rowH * 0.34, class: "val" }, win.toFixed(0) + "%"));
+    svg.appendChild(el("rect", { x: L, y: yc + rowH * 0.44, width: Math.max(1.5, x(br) - L), height: rowH * 0.36, rx: 1.5, fill: "var(--chart-1)" }));
+    svg.appendChild(el("text", { x: x(br) + 4, y: yc + rowH * 0.77, class: "val" }, br.toFixed(0) + "%"));
+  });
+})();
+</script>
+</body>
+</html>

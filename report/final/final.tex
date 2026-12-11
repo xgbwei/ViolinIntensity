@@ -1,0 +1,207 @@
+\documentclass{article}
+\usepackage[preprint,nonatbib]{neurips_2025}
+\makeatletter
+\renewcommand{\@noticestring}{CS 4824 / ECE 4424 Machine Learning, Fall 2026. Final report.}
+\makeatother
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=*}
+
+\title{Editable Playing Intensity in Solo Violin Recordings}
+
+\author{Kevin Huang \\ Virginia Tech \\ Code: \url{https://github.com/xgbwei/ViolinIntensity}}
+
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+
+\section{Problem, intended use, and thesis}
+\vspace{-0.3em}
+A musician or mixing engineer sometimes wants a recorded violin passage to sound as if it had been played more gently or more forcefully, without re-recording it. Raising the volume is not the same thing. A violinist who plays louder uses more bow force and speed, which changes the balance of overtones as well as the level~\cite{schelleng1973}, and listeners use that tone change, not only level, to judge how forcefully a note was played~\cite{fabiani2011}. Sample-library makers draw the same line between a volume control and a dynamics control that switches to recordings of louder playing~\cite{spitfire}.
+
+The decision this project informs is narrow: \emph{should the person editing a solo violin recording use a learned resynthesis model for an intensity edit, or the tools they already have?} The current tools are gain (volume), equalization (EQ, a fixed boost or cut per frequency band), and re-recording. The model tested is a DDSP synthesizer~\cite{engel2020ddsp}, which rebuilds audio from pitch and loudness curves; shifting the loudness curve is the edit.
+
+\textbf{Final thesis.} For a musician or engineer deciding how to change the playing intensity of a recorded solo violin passage, the evidence supports using gain or gain plus a fixed EQ instead of this DDSP model on the three sample libraries tested, at a calibrated input level. It does not support using the model on real recordings, on a library it has not seen, or on audio whose level is unknown, and it does not support the claim that the model changes tone the way real playing does. A model that first reproduces its input to within the difference between two real takes, an evaluation at full audio bandwidth, a third library, and a scored blind listening test would be needed before a broader claim.
+
+\vspace{-0.7em}
+\section{Background and baseline}
+\vspace{-0.3em}
+DDSP~\cite{engel2020ddsp} trains a network to drive a bank of harmonic oscillators and filtered noise, and its authors show that changing the pitch and loudness inputs changes the output in a controllable way. MIDI-DDSP~\cite{wu2022mididdsp} adds note-level controls, including a per-note volume and brightness, on top of the same synthesizer. Both report quality on audio similar to the training audio. Neither tests the question a user of an editing tool would ask: after an edit, is the result closer to a real recording of the same passage at the new intensity than a volume change would be? This project tests that directly, which requires paired recordings of the same notes at several intensities. Sample libraries provide those pairs; real performances do not, because a player never repeats a passage with identical timing.
+
+\textbf{Baselines.} (1)~\emph{Gain}: scale the input to the requested loudness. (2)~\emph{Gain+EQ}: apply one fixed EQ curve per level step, then gain. The curve is the average change in log-mel spectrum per level step in the training renders. (3)~\emph{Doing nothing}: return the input. Baselines 1 and 2 start from the real audio, so they keep its timbre by construction.
+
+\vspace{-0.7em}
+\section{Data, model, and evaluation design}
+\vspace{-0.3em}
+\textbf{Data.} A Python tool renders MIDI through Kontakt~8 with \texttt{pedalboard}~\cite{pedalboard}. Three solo violin libraries are used: e-instruments Stradivari and Guarneri (one maker, published by Native Instruments) and Spitfire Solo Strings 1st Desk (a second maker). Each is played in three modes: separate notes, bowed legato, and fingered legato. Phrases are random melodies (G3--E6, 10--18\,s) with a dynamics curve. Every phrase is rendered at five dynamic levels by moving the curve across 15--85\% of the range calibrated for that patch and mode, so the same notes exist at five intensities about 3\,dB apart. Per patch and mode there are 40 training, 4 validation, and 6 test phrases with different melodies: 2,286 renders in total. \emph{Assumption:} a library's louder sample layers stand in for a violinist playing louder.
+
+\textbf{Model.} A recurrent network (6.1\,M parameters) maps three inputs to 40 harmonic amplitudes, 65 noise bands, and a reverb: frame pitch from the CREPE tracker~\cite{kim2018crepe} (small model), A-weighted loudness at 100 frames/s, and a per-phrase tone vector (mean and spread of 30 MFCCs). Audio is 16\,kHz and the loss is a multi-resolution spectral loss. During training the tone vector comes from one dynamic level of a phrase and the pitch, loudness, and target audio from another, so the tone vector cannot carry intensity. Model~A trains on Stradivari and Guarneri. Model~B adds both Spitfire patches. Variants A2 and B2 train on the edit's own inputs (a shifted loudness curve).
+
+\textbf{Development and evaluation separation.} Checkpoints were chosen by lowest validation loss (step 31,000 for A, 20,000 for B) before test scoring. The EQ curve was fitted on training renders only. One checkpoint of B2 brightened more on test phrases than the chosen one; it was not used, because that would be selecting on the test set. The analyses added after the milestone (Section~4, last four paragraphs) reuse the trained models on the same 54 test phrases with no retraining or retuning.
+
+\textbf{Difficult conditions.} (1)~\emph{Unseen maker:} Model~A never saw Spitfire. (2)~\emph{Unknown input level:} training audio was scaled by a known gain per patch so its loudest level sits at $-2$\,dB; a user's recording has no such calibration, so test inputs were offset by $-9$ to $+9$\,dB. (3)~\emph{Playing mode:} legato is the intended use and is scored separately.
+
+\textbf{Measures.} Each test phrase gets 8 edits between levels (0$\leftrightarrow$2, 2$\leftrightarrow$4, 0$\leftrightarrow$4, 1$\leftrightarrow$3), each scored against the real render at the target level: 288 edits for Stradivari/Guarneri and 144 for Spitfire. \emph{Mel distance} is the mean absolute difference of log-mel spectra in dB. \emph{Loudness error} is the difference from the requested loudness. \emph{Brightness} is energy above 2\,kHz relative to 50\,Hz--2\,kHz, in dB, reported as change per level step. \emph{Win rate} is the share of edits where one method has lower mel distance than another. Results are medians with the 90th percentile over edits. Edits from the same phrase are not independent, so the effective sample is 36 and 18 phrases. \emph{Floor:} two takes of the same legato phrase from the e-instruments libraries differ by 1.0--1.3\,dB (Spitfire repeats are identical).
+
+\vspace{-0.7em}
+\section{Results}
+\vspace{-0.3em}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig1_timbre_and_modes.png}
+  \vspace{-1.6em}
+  \caption{Test edits scored against the real render at the target level. (a) Mel distance; bars are medians and ticks the 90th percentile over 288 (Stradivari/Guarneri) and 144 (Spitfire) edits. (b) Share of edits where Model~B is closer to the target than plain gain, by playing mode (96 or 48 edits each).}
+  \label{fig:timbre}
+  \vspace{-0.8em}
+\end{figure}
+
+\begin{table}[t]
+  \centering
+  \footnotesize
+  \caption{Test edits. Mel distance to the real target in dB, median (90th percentile). Win: \% of edits closer to the target than gain. Bright.: median brightness change per level step in dB (real recordings: $+0.24$ and $+0.43$). Loud.: median loudness error in dB. The EQ curve is fitted on Model~B's training set.}
+  \label{tab:main}
+  \vspace{0.3em}
+  \begin{tabular}{lcccc@{\hskip 1.5em}cccc}
+    \toprule
+    & \multicolumn{4}{c}{Stradivari/Guarneri (288 edits)} & \multicolumn{4}{c}{Spitfire (144 edits)} \\
+    Method & Mel & Win & Bright. & Loud. & Mel & Win & Bright. & Loud. \\
+    \midrule
+    Doing nothing & 6.87 (12.42) & -- & 0 & 6.56 & 5.83 (10.77) & -- & 0 & 5.69 \\
+    Gain & 3.52 (4.83) & -- & 0 & 0 & 3.88 (5.26) & -- & 0 & 0 \\
+    Gain+EQ & 3.57 (4.90) & 38.2 & $+0.30$ & 0 & 3.70 (4.80) & 96.5 & $+0.27$ & 0 \\
+    Model A & 5.14 (5.92) & 9.0 & $-0.02$ & 0.65 & 8.06 (9.41) & 0.0 & $-0.01$ & 0.49 \\
+    Model B & 5.02 (5.75) & 9.4 & $-0.06$ & 0.68 & 4.93 (5.45) & 13.9 & $+0.37$ & 1.04 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{-1.2em}
+\end{table}
+
+\textbf{The model's timbre is wrong before any edit.} With no edit requested, the models' output is already 4.7--5.0\,dB from their own input on libraries they trained on, about four times the difference between two real takes. By ear (the author, informal listening) the output does not sound like the input violin. After an edit, the models are 4.9--5.1\,dB from the real target, against 3.5--3.9\,dB for gain and 3.6--3.7\,dB for gain+EQ (Table~\ref{tab:main}, Fig.~\ref{fig:timbre}a). The gap is not confined to a few bad cases: the models' 90th percentile (5.5--5.9\,dB) is above the baselines' 90th percentile (4.8--5.3\,dB), and Model~B is closer to the target than gain in only 9.4\% and 13.9\% of edits.
+
+\textbf{Legato, the intended use, is the worst case.} Model~B beats gain in 28--29\% of separate-note edits but in 6 of 288 legato edits (Fig.~\ref{fig:timbre}b). On legato the baselines are at their best (gain 2.1--3.5\,dB) because sustained notes change little between levels, while the model stays near 5\,dB.
+
+\textbf{Loudness control works.} Median loudness error is 0.5--1.0\,dB and 95--100\% of edits land within 2\,dB of the request. This is the one requirement the model meets, and gain meets it exactly.
+
+\textbf{Tone does not follow the edit.} Real recordings brighten by $+0.24$\,dB (Stradivari/Guarneri) and $+0.43$\,dB (Spitfire) per level step. Model~A does not brighten on either. Model~B brightens only on Spitfire ($+0.37$; 90\% bootstrap interval over phrases $+0.24$ to $+0.52$); on Stradivari/Guarneri an upward edit makes its output brighter in 41\% of edits, no better than chance. A fixed EQ gives $+0.27$ to $+0.30$ everywhere. An input-swap test explains this (Fig.~\ref{fig:tone}a). Replacing the shifted loudness curve with the real loud render's loudness curve, at the same average level, restores most of the brightening; replacing only the tone vector restores none. Each level uses different samples, so its loudness curve carries level-specific detail such as attacks and vibrato depth. The model learned to read that detail, which a shifted curve does not have, instead of learning that louder is brighter. Training on shifted curves (A2, B2) changed little.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig2_tone_and_sensitivity.png}
+  \vspace{-1.6em}
+  \caption{Model~B on test phrases. (a) Brightness change against the model's level-2 output when one level-2 input is replaced by its level-4 version; medians over phrases. (b) Brightness change of a level-1 to level-3 edit when the input audio is offset by an unknown gain before analysis; gain+EQ is unaffected by the offset.}
+  \label{fig:tone}
+  \vspace{-0.8em}
+\end{figure}
+
+\textbf{Shift 1, unseen maker.} Model~A on Spitfire is 8.1\,dB from the target, worse than doing nothing (5.8\,dB), and never beats gain. Training on Spitfire (Model~B) brings this to 4.9\,dB, which shows the failure is about the unseen source. Whether two makers generalize to a third was not tested.
+
+\textbf{Shift 2, unknown input level.} With the input offset by $\pm$3\,dB, Model~B's brightening on Spitfire falls from $+0.99$ to about $+0.5$\,dB for a two-step edit; at $+9$\,dB it is $-0.09$, and on Stradivari/Guarneri it is $-2.87$\,dB, darker instead of brighter (Fig.~\ref{fig:tone}b). Reconstruction error rises by 0.4--0.8\,dB at $\pm$9\,dB. Loudness error stays under 1.5\,dB. Gain and gain+EQ give the same result at any input level.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.56\linewidth]{figures/fig3_bandwidth_ceiling.png}
+  \vspace{-0.6em}
+  \caption{Real 48\,kHz test renders: change in band energy relative to 50\,Hz--2\,kHz from the softest to the loudest level, median over 6 phrases per patch and mode.}
+  \label{fig:band}
+  \vspace{-0.8em}
+\end{figure}
+
+\textbf{Pitch errors reach the output but do not explain the timbre.} The synthesizer plays whatever pitch the tracker reports. Against the written notes, on all loud frames, the small CREPE model is more than a semitone off on 1.0--5.8\% of frames for most patches and 17.8\% for Spitfire bowed legato, including one 8.6\,s stretch at a wrong pitch. The original pitch score missed this because it skipped low-confidence frames. The full CREPE model cuts Spitfire bowed legato to 2.0\% (worst stretch 0.7\,s) but is worse on Stradivari separate notes (9.6\%, worst stretch 2.2\,s), so no tracker tested is safe everywhere. Feeding the trained models cleaner pitch does not fix the timbre: Model~B's no-edit mel distance is 4.7--4.8\,dB with full CREPE and 5.3--5.4\,dB with the exact written pitch, against 4.9\,dB originally.
+
+\textbf{The 16\,kHz audio discards the largest real change.} In the original 48\,kHz renders, from the softest to the loudest level the 2--8\,kHz band rises 0.5--2.3\,dB relative to the low band, while the 8--20\,kHz band rises 2.0--4.9\,dB, in eight of nine patch and mode combinations (Fig.~\ref{fig:band}; Spitfire separate notes change by under 0.6\,dB in both bands). The model and all measures ran at 16\,kHz, which keeps nothing above 8\,kHz. That upper band is 28--38\,dB below the total energy, so how audible its change is remains untested.
+
+\vspace{-0.7em}
+\section{Failure cases, limitations, and when not to use the model}
+\vspace{-0.3em}
+\textbf{Do not use the model} on (1) real violin recordings, which were never tested; (2) a library or instrument it did not train on; (3) audio at an unknown level; (4) legato passages, where it almost never beats gain; (5) any passage where the pitch tracker may fail, because wrong notes are synthesized without warning.
+
+\textbf{Limits of the evidence.} All targets are sample-library renders, so ``louder playing'' means a library's louder samples; Spitfire Legato's two softest levels are a volume fade, and Spitfire separate notes get slightly darker with level ($-0.13$\,dB per step). Mel distance at 16\,kHz is a proxy for what a listener hears and ignores content above 8\,kHz. There is no scored listening test: a loudness-matched blind set (9 phrases, 4 candidates each) is built, but no listener has rated it, so the claim that the output ``does not sound like the input'' rests on the author's informal listening plus the 4.7--5.0\,dB reconstruction gap. Each model was trained once with one seed. The 90th percentiles are over edits that share phrases. An envelope-shaping baseline was planned and not built. The cause of the wrong timbre is not identified; pitch input is ruled out as the main cause, and model capacity, the 16\,kHz bandwidth, the tone vector, and overfitting (validation loss rises after 20k--37k steps) remain candidates.
+
+\vspace{-0.7em}
+\section{Conclusion and responsible use}
+\vspace{-0.3em}
+\textbf{Supported.} On three sample libraries at calibrated level, gain and gain+EQ are closer to a real recording at the target intensity than this DDSP model (3.5--3.9\,dB against 4.9--5.1\,dB), and the model's loudness control is accurate to about 1\,dB. Between the two baselines, the EQ helps clearly on Spitfire (closer than gain in 96.5\% of edits) and not on Stradivari/Guarneri (38.2\%).
+\textbf{Not supported.} That DDSP resynthesis in general cannot do this task: one small model at 16\,kHz was tested. That the model changes tone like real playing, preserves pitch, or transfers to new sources.
+\textbf{Evidence for a stronger claim.} A model whose unedited output is within about 1.3\,dB of its input; training and scoring at 44.1 or 48\,kHz; a library from a third maker held out from all training; a scored, loudness-matched blind listening test; and paired real recordings of one player repeating passages at several dynamics.
+
+\textbf{Who monitors.} The musician or engineer making the edit is the reviewer: they keep the original take, compare the edit with it at matched loudness, and reject it by ear. Automatic scores cannot replace this step, because a 9-cent average pitch score passed a phrase that held one wrong pitch for over 8\,s. Whoever maintains the model would need to re-evaluate it for each new instrument, microphone setup, or library, since one unseen maker was enough to break it, and to ship it with an input-level check.
+\textbf{Expertise still needed.} Audio engineering judgment to decide whether an edit is acceptable in a mix; trained listeners and a proper listening-test protocol; and a violinist to record paired material and to say whether an edit sounds like a change in playing or a change in processing.
+
+\vspace{-0.7em}
+\section*{Contributions, project record, and AI use}
+\vspace{-0.5em}
+Solo project by Kevin Huang, who chose the question and libraries, set up the instrument patches, did the listening, and directed and reviewed the experiments and this report. \textbf{Project record:} the repository linked above holds the rendering tool, model, training and evaluation scripts, the validation scripts and summary tables behind Section~4, and a README with setup steps. The paid sample libraries and their patch states are not included. \textbf{AI assistance:} Claude (Anthropic) wrote the code, and assisted in running the experiments and drafting this report.
+
+\begin{thebibliography}{9}
+\small
+\bibitem{engel2020ddsp} J.~Engel, L.~Hantrakul, C.~Gu, and A.~Roberts. DDSP: Differentiable digital signal processing. In \emph{ICLR}, 2020.
+\bibitem{wu2022mididdsp} Y.~Wu, E.~Manilow, Y.~Deng, R.~Swavely, K.~Kastner, T.~Cooijmans, A.~Courville, C.-Z.~A.~Huang, and J.~Engel. MIDI-DDSP: Detailed control of musical performance via hierarchical modeling. In \emph{ICLR}, 2022.
+\bibitem{kim2018crepe} J.~W.~Kim, J.~Salamon, P.~Li, and J.~P.~Bello. CREPE: A convolutional representation for pitch estimation. In \emph{ICASSP}, 2018.
+\bibitem{schelleng1973} J.~C.~Schelleng. The bowed string and the player. \emph{Journal of the Acoustical Society of America}, 53(1):26--41, 1973.
+\bibitem{fabiani2011} M.~Fabiani and A.~Friberg. Influence of pitch, loudness, and timbre on the perception of instrument dynamics. \emph{Journal of the Acoustical Society of America}, 130(4):EL193--EL199, 2011.
+\bibitem{pedalboard} P.~Sobot. Pedalboard. Spotify, 2021. \url{https://github.com/spotify/pedalboard}.
+\bibitem{spitfire} Spitfire Audio. What is the difference between dynamics, vibrato and expression? \url{https://support.spitfireaudio.com/en/articles/11816091}.
+\end{thebibliography}
+
+\clearpage
+\raggedbottom
+\section*{Class-survey contribution (separate from the five-page report)}
+
+\textbf{Case title:} Editable Playing Intensity in Solo Violin Recordings. \quad \textbf{Team:} Kevin Huang (solo).
+
+\textbf{Domain and intended decision:} Music production. Whether to use a learned resynthesis model, instead of gain and EQ, to make a recorded solo violin passage sound more gently or forcefully played.
+
+\textbf{Final thesis.} For a musician or engineer deciding how to change the playing intensity of a recorded solo violin passage, the evidence supports using gain or gain plus a fixed EQ instead of a DDSP resynthesis model on three sample libraries at a calibrated input level, but does not support using the model on real recordings, unseen libraries, or audio of unknown level; a model that reproduces its input, a full-bandwidth evaluation, a third library, and a scored blind listening test are needed before the broader claim can be made.
+
+\textbf{Case summary.}
+\input{survey_summary}
+
+\clearpage
+\textbf{Comparison-matrix entry.}
+
+\vspace{0.2em}
+{\footnotesize
+\begin{tabular}{@{}p{0.27\linewidth}p{0.70\linewidth}@{}}
+\toprule
+Domain and decision & Music production: whether to apply a learned intensity edit to a recorded solo violin passage or use gain and EQ. \\
+AI role & A DDSP model resynthesizes the passage from pitch and loudness curves; shifting the loudness curve is the edit. The output replaces the original audio. \\
+Current process or baseline & Gain; gain plus a fixed EQ; re-recording. \\
+Domain requirement and source & Tone must change the way it does in louder or softer playing, and pitch, timing, and the instrument's timbre must be kept. Sources: bowed-string acoustics~\cite{schelleng1973}; perception of dynamics from timbre~\cite{fabiani2011}; library makers' dynamics-versus-volume distinction~\cite{spitfire}; the editing musician's judgment. \\
+Evidence used & 2,286 paired sample-library renders (3 libraries, 3 playing modes, 5 dynamic levels); 432 test edits scored against the real render at the target level; mel distance, loudness, brightness, and pitch measures; baselines; a two-take floor; input-swap, input-level, and pitch-source tests; informal listening by the author. \\
+Evaluation boundary or difficult condition & A library from an unseen maker; input audio offset by up to $\pm$9\,dB; legato scored separately. Not tested: real recordings, a third maker, formal listening, audio above 8\,kHz. \\
+Strongest supported conclusion & On these libraries, gain and gain+EQ are closer to the real target (3.5--3.9\,dB) than the model (4.9--5.1\,dB); the model's timbre is wrong before any edit; its loudness control is accurate to about 1\,dB. \\
+Response when unsupported or after change & Use gain and EQ, keep the original take, and compare by ear at matched loudness. Re-evaluate for any new instrument, library, or recording level. \\
+Responsible reviewer or monitor & The musician or mixing engineer, who listens before accepting an edit; the model's maintainer for re-evaluation on new sources. \\
+Open question & Would a model that reproduces its input within the two-take floor, at full bandwidth, produce an intensity change that listeners prefer to gain+EQ on real recordings? \\
+\bottomrule
+\end{tabular}
+}
+
+\vspace{0.8em}
+\textbf{Reusable figure.}
+
+\begin{center}
+\includegraphics[width=0.92\linewidth]{figures/fig1_timbre_and_modes.png}
+\end{center}
+\vspace{-0.8em}
+{\small \textbf{Caption.} A learned audio model loses to a volume change. Each edit moves a solo violin phrase between two of five dynamic levels and is scored against a real sample-library render of the same phrase at the target level. (a)~Mel spectral distance to that target (bar: median; tick: 90th percentile) over 288 edits on Stradivari/Guarneri and 144 on Spitfire; the dashed line is the difference between two real takes of one phrase. Model~A did not train on Spitfire; Model~B trained on all three libraries. (b)~Share of edits in which Model~B is closer to the target than plain gain, by playing mode. \textbf{Source:} author's experiments on held-out test phrases, October--December 2026; data in \texttt{runs/validation/reliability\_summary.csv} and \texttt{reliability\_by\_mode.csv} of the project repository. Original figure, no third-party material.}
+
+\vspace{0.8em}
+\textbf{Central references:} \cite{engel2020ddsp}, \cite{wu2022mididdsp}, \cite{kim2018crepe}, \cite{schelleng1973}, \cite{fabiani2011}, \cite{spitfire} in the reference list above.
+
+\vspace{0.8em}
+\textbf{Cross-project synthesis note.}
+\input{survey_synthesis}
+
+\end{document}

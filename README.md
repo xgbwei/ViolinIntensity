@@ -39,6 +39,9 @@ Later dates are from the course schedule as of October 1 and have not been reche
   - `features.py`: loudness, MFCC, CREPE pitch. `extract.py`: features for every render into `data/features/`.
   - `ddsp.py`: the model. `train.py`: swapped-level training (`--edit-inputs` for edit-matched inputs); writes `runs/<name>/` (gitignored).
   - `resynth.py`: resynthesize one phrase with an optional loudness shift. `evaluate.py`: edits between dynamic levels on test phrases, scored against the real renders, with gain and gain+EQ baselines. `tone_probe.py`: tone change per level in real renders, and which model input carries it. `listening_set.py`: one test phrase per patch and mode as real renders, baselines and model edits, with a player page. `pitch_check.py`: the pitch fed to the model against the written notes, and what the evaluation skips.
+  - Final-report checks on the trained models (no retraining); each writes summary tables to `runs/validation/`: `validate_reliability.py` (per-edit medians and 90th percentiles, win rates against gain by playing mode, 48 kHz against 16 kHz band changes), `validate_sensitivity.py` (input audio offset by −9 to +9 dB), `validate_pitch_isolation.py` (CREPE small, CREPE full and written-note pitch as model input). `listening_blind.py`: loudness-matched blind listening set with a rating page (not yet scored).
+- `runs/validation/`: the summary tables behind the final report (tracked; the rest of `runs/` is gitignored).
+- `report/`: `milestone/` (report, poster), `spotlight/make_slide_figures.py` (builds the final report's figures from `runs/validation/`), `final/` (final report: `final.tex`, `final.pdf`; build with `tectonic final.tex`).
 
 ## Course rules to remember
 

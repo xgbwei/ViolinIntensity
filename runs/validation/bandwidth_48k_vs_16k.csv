@@ -1,0 +1,10 @@
+patch,group,mode,n_phrases,loud_L4_minus_L0_db,shift_2_8kHz_db,shift_8_20kHz_db,shift_2_20kHz_db,ultra_energy_rel_total_db
+stradivari,Stradivari/Guarneri,bowed,6,12.21,0.82,2.44,0.82,-35.3
+stradivari,Stradivari/Guarneri,fingered,6,12.78,1.31,4.45,1.27,-34.4
+stradivari,Stradivari/Guarneri,separate,6,11.21,1.77,4.17,1.81,-31.3
+guarneri,Stradivari/Guarneri,bowed,6,12.84,0.7,2.19,0.7,-36.3
+guarneri,Stradivari/Guarneri,fingered,6,12.65,0.7,1.98,0.74,-35.7
+guarneri,Stradivari/Guarneri,separate,6,11.47,0.51,4.86,0.52,-30.2
+spitfire_1st_desk,Spitfire,separate,6,9.8,-0.21,0.58,-0.19,-28.3
+spitfire_1st_desk_legato,Spitfire,bowed,6,10.55,1.46,4.22,1.46,-38.2
+spitfire_1st_desk_legato,Spitfire,fingered,6,11.15,2.3,4.42,2.3,-36.8
